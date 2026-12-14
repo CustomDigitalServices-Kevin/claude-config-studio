@@ -1,5 +1,7 @@
 # Claude Config Studio
 
+Comment fonctionne l'outil : [article en français](https://www.custom-digital-services.com/blog/claude-config-studio-generer-configuration-claude-code/?utm_source=github&utm_medium=readme&utm_campaign=claude-config-studio) · How it works: [English article](https://www.custom-digital-services.com/en-us/blog/claude-config-studio-generer-configuration-claude-code/?utm_source=github&utm_medium=readme&utm_campaign=claude-config-studio)
+
 A static web generator for Claude Code `.claude` configurations, with a verified
 catalog of plugin marketplaces and companion tools. Fully client side: the wizard,
 the template engine and the ZIP archive all run in the browser. No backend, no
