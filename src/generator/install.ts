@@ -40,6 +40,10 @@ function placementSection(a: Answers): string {
     `${fr ? "Destination" : "Destination"} : ${destinationText(a)}`,
     "",
     fr
+      ? "Lors d’une mise à jour, vérifiez chaque niveau et supprimez l’ancien fichier généré `.claude/rules/user-content.md` s’il est absent de la nouvelle archive. Claude Code le charge même sans import. Conservez vos règles personnelles."
+      : "When updating, check each level and remove the old generated `.claude/rules/user-content.md` if it is missing from the new archive. Claude Code loads it even without an import. Keep your personal rules.",
+    "",
+    fr
       ? "Copiez le contenu de cette archive à cet emplacement (le dossier `.claude/` doit se retrouver là où Claude Code le cherche en remontant depuis votre dossier de travail)."
       : "Copy the contents of this archive to that location (the `.claude/` folder must end up where Claude Code looks for it when walking up from your working directory).",
   ].join("\n");
