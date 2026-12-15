@@ -25,8 +25,8 @@ export const CHROME = {
       label: { fr: "Identité", en: "Identity" },
       title: { fr: "Identité du projet", en: "Project identity" },
       subtitle: {
-        fr: "Les informations de base de votre projet.",
-        en: "The basic information about your project.",
+        fr: "Le Markdown du ZIP peut inclure l’auteur, le rôle, l’organisation et le numéro d’entreprise. Le manifeste config-studio.json et le lien copié contiennent toutes vos réponses, y compris les textes libres.",
+        en: "Markdown in the ZIP can include the author, role, organization and company number. The config-studio.json manifest and the copied link contain all your answers, including free text.",
       },
     },
     profiles: {
@@ -97,8 +97,8 @@ export const CHROME = {
       label: { fr: "Settings avancés", en: "Advanced settings" },
       title: { fr: "Settings avancés (settings.json)", en: "Advanced settings (settings.json)" },
       subtitle: {
-        fr: "Réglages écrits dans settings.json, validés contre le schema officiel.",
-        en: "Settings written to settings.json, validated against the official schema.",
+        fr: "Le Studio valide settings.json avec son schéma Zod local avant l’export.",
+        en: "The Studio validates settings.json against its local Zod schema before export.",
       },
     },
   },
@@ -107,6 +107,7 @@ export const CHROME = {
     download: { fr: "Télécharger le .zip", en: "Download the .zip" },
     generating: { fr: "Génération...", en: "Generating..." },
     lines: { fr: "lignes", en: "lines" },
+    overLimit: { fr: "dépasse la limite de", en: "exceeds the limit of" },
     errorTitle: { fr: "Erreur interne du générateur", en: "Internal generator error" },
     errorBody: {
       fr: "Une erreur interne du générateur s'est produite. La preview et le téléchargement sont indisponibles jusqu'à correction.",
@@ -115,9 +116,14 @@ export const CHROME = {
     errorDetails: { fr: "Détail technique", en: "Technical details" },
   },
   studio: {
+    storageError: {
+      fr: "Sauvegarde locale indisponible. Téléchargez le ZIP pour conserver vos réponses.",
+      en: "Local storage unavailable. Download the ZIP to keep your answers.",
+    },
     import: { fr: "Importer", en: "Import" },
     copyLink: { fr: "Copier le lien", en: "Copy link" },
     linkCopied: { fr: "Lien copié", en: "Link copied" },
+    keepDraft: { fr: "Garder le brouillon", en: "Keep draft" },
     reset: { fr: "Réinitialiser", en: "Reset" },
     resetConfirm: {
       fr: "Réinitialiser toutes les réponses ? Cette action est irréversible.",
@@ -271,8 +277,8 @@ export const CHROME = {
   },
   settings: {
     intro: {
-      fr: "Réglages écrits dans settings.json. Chaque clé est validée contre le schéma officiel ; une valeur laissée au défaut n'est pas écrite (fichier minimal). Visibles en direct dans l'aperçu.",
-      en: "Settings written to settings.json. Each key is validated against the official schema; a value left at its default is not written (minimal file). Shown live in the preview.",
+      fr: "L’aperçu affiche en direct les réglages validés par le schéma Zod local. Les valeurs par défaut sont omises de settings.json.",
+      en: "The live preview shows settings validated against the local Zod schema. Default values are omitted from settings.json.",
     },
     modelTitle: { fr: "Modèle principal", en: "Main model" },
     modelHint: {
@@ -390,6 +396,14 @@ export const CHROME = {
     close: { fr: "Fermer", en: "Close" },
     namePlaceholder: { fr: "Nom du snapshot", en: "Snapshot name" },
     save: { fr: "Sauvegarder l'état courant", en: "Save current state" },
+    saveError: {
+      fr: "Impossible d’enregistrer le snapshot.",
+      en: "Snapshot could not be saved.",
+    },
+    deleteError: {
+      fr: "Impossible de supprimer le snapshot.",
+      en: "Snapshot could not be deleted.",
+    },
     nameInvalid: {
       fr: "Le nom doit faire entre 1 et 60 caractères.",
       en: "The name must be 1 to 60 characters.",
@@ -422,13 +436,17 @@ export const CHROME = {
     statusAdded: { fr: "ajouté", en: "added" },
     statusRemoved: { fr: "supprimé", en: "removed" },
     statusModified: { fr: "modifié", en: "modified" },
+    diffSummary: {
+      fr: "Fichier trop volumineux pour une comparaison détaillée. Première différence à la ligne {line}.",
+      en: "File too large for a detailed comparison. First difference on line {line}.",
+    },
     identical: {
       fr: "Les deux versions génèrent des fichiers identiques.",
       en: "Both versions generate identical files.",
     },
     diffHint: {
-      fr: "Cliquez sur un fichier modifié pour voir le diff.",
-      en: "Click a modified file to see the diff.",
+      fr: "Cliquez sur un fichier pour voir les différences.",
+      en: "Click a file to see the differences.",
     },
     diffError: { fr: "Diff indisponible pour ce fichier.", en: "Diff unavailable for this file." },
   },
@@ -438,6 +456,14 @@ export const CHROME = {
       en: "Configurations shared by the community. Open one in the Studio or publish yours.",
     },
     publish: { fr: "Publier ma config", en: "Publish my config" },
+    publishNotice: {
+      fr: "La publication envoie vos réponses au Board dans l’URL. Les quatre champs ci-dessous sont exclus par défaut. Vérifiez le nom du projet et vos textes libres avant de publier.",
+      en: "Publishing sends your answers to the Board in the URL. The four fields below are excluded by default. Review the project name and free text before publishing.",
+    },
+    includeIdentity: {
+      fr: "Inclure l’auteur, le rôle, l’organisation et le numéro d’entreprise",
+      en: "Include author, role, organization and company number",
+    },
     open: { fr: "Ouvrir dans le Studio", en: "Open in the Studio" },
     loading: { fr: "Chargement des configurations...", en: "Loading configurations..." },
     errorTitle: { fr: "Board indisponible", en: "Board unavailable" },
