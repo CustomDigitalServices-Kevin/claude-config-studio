@@ -6,27 +6,28 @@ const COMBINING_DIACRITICS = new RegExp("[\\u0300-\\u036f]", "g");
 
 /** Slug ASCII sûr pour noms de dossier/fichier. */
 export function slugify(input: string): string {
-  const slug = input
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(COMBINING_DIACRITICS, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  const normalized = input.trim().toLowerCase().normalize("NFD").replace(COMBINING_DIACRITICS, "");
+  const slug = normalized.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const reserved = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/;
+  if (reserved.test(slug) || reserved.test(normalized.split(".")[0].trim())) {
+    return `project-${slug}`;
+  }
   return slug.length > 0 ? slug : "project";
 }
 
+export const LINE_ENDING = /\r\n|[\r\n]/;
+
 export function countLines(text: string): number {
-  return text.split("\n").length;
+  return text.split(LINE_ENDING).length;
 }
 
-/** Concatene des sections en collapsant les lignes vides multiples, termine par un seul \n. */
+/** Separate sections without collapsing blank lines inside user content. */
 export function joinSections(sections: string[]): string {
   const body = sections
     .map((s) => s.trim())
     .filter((s) => s.length > 0)
     .join("\n\n");
-  return body.replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
+  return body + "\n";
 }
 
 /** Bloc de citation Markdown (chaque ligne prefixee par "> "). */
