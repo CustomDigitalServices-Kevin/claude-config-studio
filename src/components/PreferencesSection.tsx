@@ -35,7 +35,11 @@ export function PreferencesSection({ answers: a, setAnswers: setA, lang }: Secti
           title={pick(CHROME.preferences.langTitle, lang)}
           hint={pick(CHROME.preferences.langHint, lang)}
         />
-        <div className="grid grid-cols-2 gap-2.5">
+        <div
+          role="group"
+          aria-label={pick(CHROME.preferences.langTitle, lang)}
+          className="grid grid-cols-2 gap-2.5"
+        >
           {LANGS.map((l) => (
             <OptionCard
               key={l.value}
@@ -54,7 +58,11 @@ export function PreferencesSection({ answers: a, setAnswers: setA, lang }: Secti
           title={pick(CHROME.preferences.rigorTitle, lang)}
           hint={pick(CHROME.preferences.rigorHint, lang)}
         />
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div
+          role="group"
+          aria-label={pick(CHROME.preferences.rigorTitle, lang)}
+          className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+        >
           {RIGORS.map((r) => (
             <OptionCard
               key={r.value}
@@ -73,7 +81,11 @@ export function PreferencesSection({ answers: a, setAnswers: setA, lang }: Secti
           title={pick(CHROME.preferences.stackTitle, lang)}
           hint={pick(CHROME.preferences.stackHint, lang)}
         />
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div
+          role="group"
+          aria-label={pick(CHROME.preferences.stackTitle, lang)}
+          className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+        >
           {STACK_PRESETS.map((s) => (
             <OptionCard
               key={s.id}
