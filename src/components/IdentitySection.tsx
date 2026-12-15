@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { LINE_ENDING } from "../generator/text";
 import type { Answers, Language, Localized, ResponseStyle } from "../types";
 import { pick } from "../types";
 import { CHROME } from "../i18n/chrome";
@@ -122,12 +123,15 @@ function Field({
   lang: Language;
 }) {
   const [focused, setFocused] = useState(false);
+  const id = useId();
+  const Control = LINE_ENDING.test(value) ? "textarea" : "input";
   const filled = value.trim().length > 0;
   const accentText = focused || filled;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <label
+          htmlFor={id}
           className="text-[12.5px] font-bold tracking-wide transition-colors"
           style={{ color: accentText ? "oklch(0.83 0.13 75)" : "oklch(0.74 0.02 285)" }}
         >
@@ -168,8 +172,9 @@ function Field({
         >
           {icon}
         </span>
-        <input
-          type="text"
+        <Control
+          id={id}
+          required={required}
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -278,7 +283,11 @@ export function IdentitySection({ answers, setAnswers, lang }: SectionProps) {
             >
               {pick(CHROME.identity.styleTitle, lang)}
             </p>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div
+              role="group"
+              aria-label={pick(CHROME.identity.styleTitle, lang)}
+              className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+            >
               {STYLE_OPTIONS.map((o) => (
                 <OptionCard
                   key={o.value || "default"}
