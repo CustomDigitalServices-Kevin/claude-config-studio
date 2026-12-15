@@ -1,7 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import Ajv, { type AnySchema } from "ajv";
-import { generateSettings } from "./generator/settings";
-import { HOOK_IDS, type Answers } from "./types";
+import * as settingsGenerator from "./generator/settings";
+import { buildConfig } from "./generator/buildConfig";
+import { HOOK_IDS, settingsSchema, type Answers } from "./types";
 // Schema vendore (offline, deterministe). resolveJsonModule permet l'import direct.
 import schemaJson from "./test/claude-code-settings.schema.json";
 
@@ -85,10 +86,44 @@ const panels: Array<[string, Answers]> = [
   ["tous les hooks coches", makeAnswers({ hooks: [...HOOK_IDS] })],
 ];
 
+it("checks Stop and prompt JSON in the exported settings with every hook enabled", () => {
+  const files = buildConfig(makeAnswers({ hooks: [...HOOK_IDS] }));
+  const file = files.find((entry) => entry.path === ".claude/settings.json");
+  if (!file) throw new Error("Missing settings.json");
+  const exported: unknown = JSON.parse(file.content);
+  expect(validate(exported), JSON.stringify(validate.errors)).toBe(true);
+  const { hooks } = settingsSchema.parse(exported);
+  const stop = hooks?.Stop[0].hooks[0];
+  if (stop?.type !== "command") throw new Error("Missing Stop command");
+  const payload = /^echo '(\{[^']+\})'$/.exec(stop.command)?.[1];
+  expect(JSON.parse(payload ?? "null")).toEqual({ systemMessage: expect.stringMatching(/\S/) });
+  const prompt = hooks?.PreToolUse.flatMap((entry) => entry.hooks).find(
+    (hook) => hook.type === "prompt",
+  );
+  const examples = prompt?.prompt.match(/\{[^{}]+\}/g)?.map((json): unknown => JSON.parse(json));
+  expect(examples).toEqual(
+    expect.arrayContaining([
+      { ok: false, reason: expect.stringMatching(/\S/) },
+      expect.objectContaining({ ok: true }),
+    ]),
+  );
+});
+
+it("blocks export when the settings generator exceeds the fallback model limit", () => {
+  const generate = vi.spyOn(settingsGenerator, "generateSettings").mockReturnValueOnce({
+    fallbackModel: ["a", "b", "c", "d"],
+  });
+  try {
+    expect(() => buildConfig(makeAnswers())).toThrow(/fallbackModel/);
+  } finally {
+    generate.mockRestore();
+  }
+});
+
 describe("generateSettings — conformite au schema officiel schemastore (vendored, ajv)", () => {
   for (const [label, answers] of panels) {
     it(`panel "${label}" valide contre le schema officiel`, () => {
-      const settings = generateSettings(answers);
+      const settings = settingsGenerator.generateSettings(answers);
       const ok = validate(settings);
       expect(ok, JSON.stringify(validate.errors, null, 2)).toBe(true);
     });
