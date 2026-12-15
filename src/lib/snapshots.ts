@@ -41,18 +41,18 @@ const snapshotSchema = z.object({
   answers: answersSchema,
 });
 
-function writeSnapshots(list: Snapshot[], storage: Storage): void {
+function writeSnapshots(list: Snapshot[], storage?: Storage): void {
   const payload: StoredSnapshots = { version: SNAPSHOTS_VERSION, snapshots: list };
-  storage.setItem(SNAPSHOTS_KEY, JSON.stringify(payload));
+  (storage ?? window.localStorage).setItem(SNAPSHOTS_KEY, JSON.stringify(payload));
 }
 
 /**
  * Relit les snapshots valides. Retourne [] si absent, corrompu ou version inconnue.
  * Chaque entree invalide (answers hors schema) est ecartee sans faire echouer les autres.
  */
-export function listSnapshots(storage: Storage = localStorage): Snapshot[] {
+export function listSnapshots(storage?: Storage): Snapshot[] {
   try {
-    const raw = storage.getItem(SNAPSHOTS_KEY);
+    const raw = (storage ?? window.localStorage).getItem(SNAPSHOTS_KEY);
     if (raw === null) {
       return [];
     }
@@ -84,11 +84,7 @@ export function listSnapshots(storage: Storage = localStorage): Snapshot[] {
  * Sauvegarde l'etat courant sous un nom. Leve une erreur explicite si le nom est
  * hors bornes ou si la limite MAX_SNAPSHOTS est atteinte. Retourne le snapshot cree.
  */
-export function saveSnapshot(
-  name: string,
-  answers: Answers,
-  storage: Storage = localStorage,
-): Snapshot {
+export function saveSnapshot(name: string, answers: Answers, storage?: Storage): Snapshot {
   const trimmed = name.trim();
   if (trimmed.length < MIN_NAME_LENGTH || trimmed.length > MAX_NAME_LENGTH) {
     throw new Error(`snapshot name must be ${MIN_NAME_LENGTH}-${MAX_NAME_LENGTH} characters`);
@@ -108,12 +104,12 @@ export function saveSnapshot(
 }
 
 /** Supprime le snapshot d'id donne. No-op silencieux si l'id est inconnu. */
-export function deleteSnapshot(id: string, storage: Storage = localStorage): void {
+export function deleteSnapshot(id: string, storage?: Storage): void {
   const next = listSnapshots(storage).filter((s) => s.id !== id);
   writeSnapshots(next, storage);
 }
 
 /** Retourne le snapshot d'id donne, ou null s'il n'existe pas / n'est plus valide. */
-export function getSnapshot(id: string, storage: Storage = localStorage): Snapshot | null {
+export function getSnapshot(id: string, storage?: Storage): Snapshot | null {
   return listSnapshots(storage).find((s) => s.id === id) ?? null;
 }
