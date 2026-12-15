@@ -3,12 +3,11 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * E2E navigateur reel (headless Chromium, independant du profil msedge du MCP).
  * Tests isoles dans `e2e/` (hors `src/`) pour ne pas croiser Vitest (`src/**`).
- * En CI : on teste le BUILD de production servi par `vite preview` (port 4173).
- * En local : dev server (port 5173), reutilise s'il tourne deja.
+ * CI runs the production build through Vite's preview API on port 4173.
+ * Local E2E reuses the development server on port 5173.
  */
 const isCI = !!process.env.CI;
-const port = isCI ? 4173 : 5173;
-const baseURL = `http://localhost:${port}`;
+const baseURL = isCI ? "http://127.0.0.1:4173" : "http://localhost:5173";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -22,8 +21,11 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: isCI ? "npm run build && npm run preview" : "npm run dev",
+    command: isCI
+      ? `npm run build && node scripts/playwright-server.mjs ${baseURL}`
+      : "npm run dev",
     url: baseURL,
+    stdout: "pipe",
     reuseExistingServer: !isCI,
     timeout: 120_000,
   },
