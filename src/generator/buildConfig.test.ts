@@ -12,6 +12,8 @@ import {
 } from "../types";
 import { defaultRulesForProfile } from "../data/profiles";
 import { ruleById } from "../data/rules";
+import { settingsToJson } from "./settings";
+import { countLines } from "./text";
 
 function makeAnswers(over: Partial<Answers> = {}): Answers {
   return {
@@ -127,6 +129,148 @@ describe("buildConfig — regles selectionnees presentes", () => {
       expect(text.includes(title), `regle absente: ${id} ("${title}")`).toBe(true);
     }
   });
+});
+
+it("discloses the full manifest and Board identity defaults in the archive README", () => {
+  for (const language of ["fr", "en"] as const) {
+    const files = buildConfig(makeAnswers({ language }));
+    const readme = files.find((f) => f.path === "README.md")?.content;
+    expect(readme).toContain("config-studio.json");
+    expect(readme).toContain(language === "fr" ? "toutes vos réponses" : "all your answers");
+    expect(readme).toContain(language === "fr" ? "par défaut" : "by default");
+  }
+});
+
+it("imports long free text intact and keeps core guardrails inline", () => {
+  const memoryNote = Array.from({ length: 210 }, (_, i) => `Note ${i}`).join("\n");
+  for (const language of ["fr", "en"] as const) {
+    const files = buildConfig(makeAnswers({ memoryNote, language, rules: ["zero-improvisation"] }));
+    const md = claudeMdFiles(files)[0].content;
+    expect(md.split("\n").length).toBeLessThanOrEqual(MAX_CLAUDE_MD_LINES);
+    expect(md).toContain(ruleById("zero-improvisation").title[language]);
+    expect(md).toContain("@user-content.md");
+    expect(files.find((f) => f.path === ".claude/user-content.md")?.content).toContain(memoryNote);
+  }
+});
+
+it("keeps links to the Posture section in CLAUDE.md in both languages", () => {
+  const memoryNote = "Note\n".repeat(119) + "[Posture](#posture)";
+  for (const language of ["fr", "en"] as const) {
+    const files = buildConfig(makeAnswers({ memoryNote, language }));
+    const md = claudeMdFiles(files)[0].content;
+    expect(md).toContain("## Posture");
+    expect(md).toContain(memoryNote);
+  }
+});
+
+it("preserves relative Markdown links in long notes in both languages", () => {
+  const memoryNote = "Note\n".repeat(119) + "[Guide du projet](../README.md)";
+  for (const language of ["fr", "en"] as const) {
+    const files = buildConfig(makeAnswers({ memoryNote, language }));
+    const moved = files.find((file) => file.path.endsWith("/user-content.md"));
+    if (!moved) throw new Error("Missing imported note");
+    expect(moved.content).toContain(memoryNote);
+    expect(new URL("../README.md", "https://example.org/" + moved.path).pathname).toBe(
+      "/README.md",
+    );
+    expect(claudeMdFiles(files)[0].content).toContain("@user-content.md");
+  }
+});
+
+it("preserves the target of relative imports when moving a long note", () => {
+  const memoryNote = "Note\n".repeat(210) + "@../docs/team-guide.md";
+  const files = buildConfig(makeAnswers({ memoryNote }));
+  const md = claudeMdFiles(files)[0];
+  const moved = files.find((file) => file.path.endsWith("/user-content.md"));
+  if (!moved) throw new Error("Missing imported note");
+  expect(countLines(md.content)).toBeLessThanOrEqual(MAX_CLAUDE_MD_LINES);
+  expect(md.content).toContain("@" + moved.path.slice(".claude/".length));
+  expect(moved.content).toContain(memoryNote);
+  expect(new URL("../docs/team-guide.md", "https://example.org/" + moved.path).pathname).toBe(
+    "/docs/team-guide.md",
+  );
+});
+
+it("imports carriage-return notes intact and counts CRLF once", () => {
+  const memoryNote = Array.from({ length: 210 }, (_, i) => `Note ${i + 1}`).join("\r");
+  const files = buildConfig(makeAnswers({ memoryNote }));
+  const md = claudeMdFiles(files)[0].content;
+  expect(md.split(/\r\n|[\r\n]/).length).toBeLessThanOrEqual(MAX_CLAUDE_MD_LINES);
+  expect(md).toContain("@user-content.md");
+  expect(files.find((f) => f.path === ".claude/user-content.md")?.content).toContain(memoryNote);
+  expect(countLines("a\rb\r\nc\nd")).toBe(4);
+});
+
+it("preserves consecutive LF and CRLF separators in imported notes", () => {
+  for (const ending of ["\n", "\r\n"]) {
+    const memoryNote = "A" + ending.repeat(210) + "B";
+    const files = buildConfig(makeAnswers({ memoryNote }));
+    const md = claudeMdFiles(files)[0].content;
+    expect(md).toContain("@user-content.md");
+    expect(countLines(md)).toBeLessThanOrEqual(MAX_CLAUDE_MD_LINES);
+    expect(files.find((f) => f.path === ".claude/user-content.md")?.content).toContain(memoryNote);
+  }
+});
+
+it("moves project names with trailing line breaks before title suffixes", () => {
+  const projectName = "Demo" + "\r\n".repeat(210);
+  const files = buildConfig(makeAnswers({ projectName, depth: "n0n1n2", sectors: ["web"] }));
+  for (const md of claudeMdFiles(files)) {
+    expect(countLines(md.content)).toBeLessThanOrEqual(MAX_CLAUDE_MD_LINES);
+  }
+  const imports = files.filter((f) => f.path.endsWith(".claude/user-content.md"));
+  expect(imports).toHaveLength(2);
+  for (const file of imports) expect(file.content).toContain(projectName);
+});
+
+it("keeps a multiline author in the Green Flag template when moving a note", () => {
+  const files = buildConfig(
+    makeAnswers({
+      author: "Alice\nMartin",
+      rules: ["green-flag"],
+      memoryNote: "Note\n".repeat(210),
+    }),
+  );
+  const md = claudeMdFiles(files)[0].content;
+  expect(md).toContain("@user-content.md");
+  expect(md).toContain("✅ Alice\nMartin - ");
+});
+
+it("explains how to remove obsolete generated user content on update", () => {
+  for (const language of ["fr", "en"] as const) {
+    const files = buildConfig(makeAnswers({ language, memoryNote: "" }));
+    const install = files.find((f) => f.path === "INSTALL.md")?.content;
+    expect(install).toContain(".claude/rules/user-content.md");
+    expect(install).toContain(language === "fr" ? "supprimez" : "remove");
+    expect(install).toContain(
+      language === "fr" ? "absent de la nouvelle archive" : "missing from the new archive",
+    );
+  }
+});
+
+it("keeps a trimmed Green Flag author when moving a long note", () => {
+  const files = buildConfig(
+    makeAnswers({ author: "Alice\n", rules: ["green-flag"], memoryNote: "Note\n".repeat(210) }),
+  );
+  const md = claudeMdFiles(files)[0].content;
+  expect(md).toContain("@user-content.md");
+  expect(md).toContain("✅ Alice - ");
+  expect(files.find((f) => f.path === ".claude/user-content.md")?.content).not.toContain("Alice");
+});
+
+it("preserves multiline identity fields in each affected layer", () => {
+  const projectName = "Project\n".repeat(205);
+  const author = "Author\n".repeat(205);
+  const files = buildConfig(
+    makeAnswers({ projectName, author, depth: "n0n1n2", sectors: ["web"] }),
+  );
+  for (const md of claudeMdFiles(files)) {
+    expect(md.content.split("\n").length).toBeLessThanOrEqual(MAX_CLAUDE_MD_LINES);
+  }
+  const imports = files.filter((f) => f.path.endsWith(".claude/user-content.md"));
+  expect(imports).toHaveLength(2);
+  for (const file of imports) expect(file.content).toContain(projectName);
+  expect(imports[0].content).toContain(author);
 });
 
 describe("buildConfig — plafond 200 lignes (pire cas)", () => {
@@ -762,6 +906,39 @@ describe("buildConfig — green flag parametrable", () => {
     expect(md).toContain("`Zoe :`");
     expect(md).not.toContain("✅");
   });
+});
+
+it("emits a JSON systemMessage for the Stop checklist in both languages", () => {
+  for (const language of ["fr", "en"] as const) {
+    const files = buildConfig(makeAnswers({ language, hooks: ["stop-checklist"] }));
+    const settings = settingsSchema.parse(JSON.parse(settingsFiles(files)[0].content));
+    const hook = settings.hooks?.Stop[0].hooks[0];
+    if (hook?.type !== "command") throw new Error("Missing Stop command");
+    const payload = hook.command.match(/'({.*})'$/)?.[1];
+    expect(payload).toBeDefined();
+    expect(JSON.parse(payload ?? "null")).toEqual({
+      systemMessage: expect.stringContaining(
+        language === "fr" ? "Avant de terminer" : "Before finishing",
+      ),
+    });
+  }
+});
+
+it("requests ok and reason from the prompt hook in both languages", () => {
+  for (const language of ["fr", "en"] as const) {
+    const files = buildConfig(makeAnswers({ language, hooks: ["prompt-destructive-guard"] }));
+    const settings = settingsSchema.parse(JSON.parse(settingsFiles(files)[0].content));
+    const hook = settings.hooks?.PreToolUse[0].hooks[0];
+    if (hook?.type !== "prompt") throw new Error("Missing prompt");
+    expect(hook.prompt).toMatch(/"ok": false, "reason": "[^"]+"/);
+    expect(hook.prompt).toContain('"ok": true');
+    expect(hook.prompt).not.toContain('"decision"');
+    expect(hook.prompt).toContain("$ARGUMENTS");
+  }
+});
+
+it("rejects settings outside the schema before serialization", () => {
+  expect(() => settingsToJson({ fallbackModel: ["a", "b", "c", "d"] })).toThrow();
 });
 
 describe("buildConfig — hooks lifecycle (sourcés)", () => {
