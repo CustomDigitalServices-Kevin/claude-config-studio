@@ -1,3 +1,5 @@
+import { useId } from "react";
+import { LINE_ENDING } from "../generator/text";
 import { optionKey, optionValue, type RuleOption } from "../data/options";
 import { pick, type Language, type Rigor } from "../types";
 import { cn } from "./primitives";
@@ -18,6 +20,7 @@ export function OptionControls({
   /** Pilote le defaut effectif des options (macro Rigueur). Defaut "standard" pour les owners hors garde-fous. */
   rigor?: Rigor;
 }) {
+  const prefix = useId();
   if (options.length === 0) {
     return null;
   }
@@ -25,14 +28,26 @@ export function OptionControls({
     <div className="space-y-2.5">
       {options.map((opt) => {
         const key = optionKey(ownerId, opt.id);
+        const id = `${prefix}-${opt.id}`;
         const val = optionValue(values, ownerId, opt, rigor);
+        const TextControl = LINE_ENDING.test(String(val)) ? "textarea" : "input";
         return (
           <div key={opt.id}>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-ink-200">{pick(opt.label, lang)}</span>
+              {opt.type === "select" ? (
+                <span id={id} className="text-xs font-medium text-ink-200">
+                  {pick(opt.label, lang)}
+                </span>
+              ) : (
+                <label htmlFor={id} className="text-xs font-medium text-ink-200">
+                  {pick(opt.label, lang)}
+                </label>
+              )}
 
               {opt.type === "toggle" && (
                 <button
+                  id={id}
+                  aria-pressed={Boolean(val)}
                   type="button"
                   onClick={() => onChange(key, !(val as boolean))}
                   className={cn(
@@ -58,10 +73,11 @@ export function OptionControls({
             </div>
 
             {opt.type === "select" && opt.choices && (
-              <div className="mt-1 flex flex-wrap gap-1.5">
+              <div role="group" aria-labelledby={id} className="mt-1 flex flex-wrap gap-1.5">
                 {opt.choices.map((c) => (
                   <button
                     key={c.value}
+                    aria-pressed={val === c.value}
                     type="button"
                     onClick={() => onChange(key, c.value)}
                     className={cn(
@@ -79,6 +95,7 @@ export function OptionControls({
 
             {opt.type === "number" && (
               <input
+                id={id}
                 type="range"
                 min={opt.min ?? 0}
                 max={opt.max ?? 100}
@@ -90,8 +107,8 @@ export function OptionControls({
             )}
 
             {opt.type === "text" && (
-              <input
-                type="text"
+              <TextControl
+                id={id}
                 value={String(val)}
                 onChange={(e) => onChange(key, e.target.value)}
                 className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-800 px-2.5 py-1.5 font-mono text-[11px] text-ink-100 outline-none transition focus:border-clay-500"
