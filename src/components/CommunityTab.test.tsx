@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import * as permalink from "../lib/permalink";
 import { CommunityTab } from "./CommunityTab";
 import { defaultRulesForProfile } from "../data/profiles";
 import type { Answers } from "../types";
@@ -47,6 +48,29 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+it("excludes identity from Board links unless explicitly selected", async () => {
+  const answers = {
+    ...baseAnswers,
+    author: "Example",
+    authorRole: "Writer",
+    org: "Studio",
+    companyId: "123",
+    memoryNote: "docs",
+  };
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  vi.spyOn(window, "open").mockReturnValue(null);
+  const encode = vi.spyOn(permalink, "encodeAnswers").mockResolvedValue("encoded");
+  render(<CommunityTab lang="en" answers={answers} onApply={vi.fn()} />);
+  await screen.findByText("Board unavailable");
+  const publish = screen.getByRole("button", { name: "Publish my config" });
+  fireEvent.click(publish);
+  expect(encode).toHaveBeenLastCalledWith({ ...baseAnswers, memoryNote: "docs" });
+  fireEvent.click(screen.getByRole("checkbox", { name: /Include author/ }));
+  fireEvent.click(publish);
+  expect(encode).toHaveBeenLastCalledWith(answers);
 });
 
 describe("CommunityTab — degradation Board indisponible", () => {
