@@ -16,7 +16,7 @@ import { generateInstall } from "./install";
 import { generateReadme } from "./readme";
 import { generateToolsDoc, toolRulesSection, toolsClaudeMdSection } from "./toolsSetup";
 import { generateAdvisorAgent, generateOrchestrateCommand } from "./workflowFiles";
-import { countLines, slugify } from "./text";
+import { countLines, LINE_ENDING, slugify } from "./text";
 
 export const MAX_CLAUDE_MD_LINES = 200;
 
@@ -56,10 +56,31 @@ interface LayerExtra {
   skillRuleIds?: RuleId[];
 }
 
-/**
- * Construit le CLAUDE.md d'une couche en appliquant le plafond 200 lignes :
- * tant que le fichier dépasse, on déporte la dernière règle non-core0 vers un fichier.
- */
+function extractMultilineFields(a: Answers, variant: ClaudeMdVariant) {
+  const compact = { ...a };
+  const sections: string[] = [];
+  const fr = a.language === "fr";
+  const fields = {
+    projectName: fr ? "Projet" : "Project",
+    author: fr ? "Auteur" : "Author",
+    authorRole: fr ? "Rôle" : "Role",
+    org: fr ? "Organisation" : "Organization",
+    companyId: fr ? "Numéro d’entreprise" : "Company number",
+    memoryNote: fr ? "Base de connaissances externe" : "External knowledge base",
+  };
+  for (const key of Object.keys(fields) as (keyof typeof fields)[]) {
+    if (variant === "n2" || (variant === "n3" && key !== "projectName")) continue;
+    if (key === "companyId" && !a.org.trim()) continue;
+    // Same-document links must stay with their section headings.
+    if (key === "memoryNote" && a.memoryNote.includes("](#")) continue;
+    if (!LINE_ENDING.test(key === "projectName" ? a[key] : a[key].trim())) continue;
+    sections.push(`## ${fields[key]}\n\n${a[key]}`);
+    compact[key] = fr ? "[voir user-content.md]" : "[see user-content.md]";
+  }
+  return { compact, userContent: sections.join("\n\n") };
+}
+
+/** Move multiline input first, then secondary rules. Never remove core guardrails. */
 function buildCappedClaudeMd(
   a: Answers,
   variant: ClaudeMdVariant,
@@ -67,22 +88,34 @@ function buildCappedClaudeMd(
   scopedRuleIds: RuleId[],
   toolsSection: string,
   extra: LayerExtra,
-): { content: string; inline: RuleModule[]; overflow: RuleId[] } {
+): { content: string; userContent: string; overflow: RuleId[] } {
   const inline = [...coreRules];
   const overflow: RuleId[] = [];
+  let userContent = "";
+  let displayAnswers = a;
 
   // boucle de déport bornée (taille finie)
   for (;;) {
-    const content = generateClaudeMd(a, {
+    const body = generateClaudeMd(displayAnswers, {
       variant,
+      ruleAnswers: a,
       inlineRules: inline,
       scopedRuleIds,
       overflowRuleIds: overflow,
       toolsSection,
       ...extra,
     });
+    const content = userContent ? `${body}\n@user-content.md\n` : body;
     if (countLines(content) <= MAX_CLAUDE_MD_LINES) {
-      return { content, inline, overflow };
+      return { content, userContent, overflow };
+    }
+    if (!userContent && overflow.length === 0) {
+      const extracted = extractMultilineFields(a, variant);
+      if (extracted.userContent) {
+        displayAnswers = extracted.compact;
+        userContent = extracted.userContent;
+        continue;
+      }
     }
     // chercher la dernière règle non-core0 à déporter
     let removeAt = -1;
@@ -95,7 +128,7 @@ function buildCappedClaudeMd(
     }
     if (removeAt === -1) {
       // plus rien de déportable : on rend l'état courant (core0 seuls)
-      return { content, inline, overflow };
+      return { content, userContent, overflow };
     }
     const removed = inline.splice(removeAt, 1)[0];
     if (removed) {
@@ -118,7 +151,7 @@ function emitLayer(
   const files: GeneratedFile[] = [];
   const scopedIds = scopedRules.map((r) => r.id);
 
-  const { content, overflow } = buildCappedClaudeMd(
+  const { content, userContent, overflow } = buildCappedClaudeMd(
     a,
     variant,
     coreRules,
@@ -127,6 +160,13 @@ function emitLayer(
     extra,
   );
   files.push({ path: `${basePath}/CLAUDE.md`, content, lang: "markdown" });
+  if (userContent) {
+    files.push({
+      path: `${basePath}/user-content.md`,
+      content: userContent,
+      lang: "markdown",
+    });
+  }
 
   for (const rule of scopedRules) {
     files.push({
