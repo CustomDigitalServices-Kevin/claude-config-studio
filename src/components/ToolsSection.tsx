@@ -29,9 +29,13 @@ export function ToolsSection({ answers: a, setAnswers: setA, lang }: SectionProp
       />
       <label className="mt-4 block text-xs text-ink-400">
         {pick(CHROME.tools.memoryNoteLabel, lang)}
-        <input
+        <textarea
+          rows={3}
           value={a.memoryNote}
-          onChange={(e) => setA((prev) => ({ ...prev, memoryNote: e.target.value }))}
+          onChange={(e) => {
+            const memoryNote = e.currentTarget.value;
+            setA((prev) => ({ ...prev, memoryNote }));
+          }}
           placeholder={pick(CHROME.tools.memoryNotePlaceholder, lang)}
           className="mt-1 w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-sm text-ink-100 outline-none focus:border-clay-500"
         />
