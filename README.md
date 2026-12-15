@@ -1,5 +1,7 @@
 # Claude Config Studio
 
+Comment fonctionne l'outil : [article en français](https://www.custom-digital-services.com/blog/claude-config-studio-generer-configuration-claude-code/?utm_source=github&utm_medium=readme&utm_campaign=claude-config-studio) · How it works: [English article](https://www.custom-digital-services.com/en-us/blog/claude-config-studio-generer-configuration-claude-code/?utm_source=github&utm_medium=readme&utm_campaign=claude-config-studio)
+
 A static web generator for Claude Code `.claude` configurations, with a verified
 catalog of plugin marketplaces and companion tools. The wizard, template engine
 and ZIP archive run in the browser. The Community tab uses an external Board.
@@ -137,3 +139,8 @@ The app language switches between French and English from the header.
 ## License
 
 MIT. See [LICENSE](./LICENSE).
+
+## About
+
+Built and maintained by [Kevin Tomas](https://www.custom-digital-services.com/?utm_source=github&utm_medium=readme&utm_campaign=claude-config-studio), freelance Power Platform and Microsoft AI consultant (Custom Digital Services).
+Try it online: [claude-config.custom-digital-services.fr](https://claude-config.custom-digital-services.fr?utm_source=github&utm_medium=readme&utm_campaign=claude-config-studio). More free tools: [www.custom-digital-services.com/outils](https://www.custom-digital-services.com/outils/?utm_source=github&utm_medium=readme&utm_campaign=claude-config-studio)
