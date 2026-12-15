@@ -3,9 +3,8 @@
 Comment fonctionne l'outil : [article en français](https://www.custom-digital-services.com/blog/claude-config-studio-generer-configuration-claude-code/?utm_source=github&utm_medium=readme&utm_campaign=claude-config-studio) · How it works: [English article](https://www.custom-digital-services.com/en-us/blog/claude-config-studio-generer-configuration-claude-code/?utm_source=github&utm_medium=readme&utm_campaign=claude-config-studio)
 
 A static web generator for Claude Code `.claude` configurations, with a verified
-catalog of plugin marketplaces and companion tools. Fully client side: the wizard,
-the template engine and the ZIP archive all run in the browser. No backend, no
-account, no secret.
+catalog of plugin marketplaces and companion tools. The wizard, template engine
+and ZIP archive run in the browser. The Community tab uses an external Board.
 
 Live app: https://claude-config.custom-digital-services.fr
 
@@ -15,7 +14,7 @@ Live app: https://claude-config.custom-digital-services.fr
 
 ## What it does
 
-The app has three tabs.
+The app has four tabs.
 
 **1. `.claude` generator.** A wizard with a 10 section rail produces a downloadable
 `.claude/` in real time (CLAUDE.md + settings.json + path scoped rules + optional
@@ -31,7 +30,7 @@ hooks) plus INSTALL.md and README.md. The sections are:
 - Skills: a sourced catalog; selecting one adds the exact install command to INSTALL.md.
 - Agents: a sourced catalog of subagents, same install mechanic.
 - Workflow: default behavior, an optional advisor subagent and an orchestration command.
-- Advanced settings: keys written to settings.json, validated against the official schema.
+- Advanced settings: the generator validates settings.json with its local Zod schema before export.
 
 The result downloads as a `.zip` that also carries a `config-studio.json` manifest,
 so a configuration can be re imported later (drag the `.json` or the whole `.zip`).
@@ -42,17 +41,57 @@ and community), each plugin annotated with what it is, what it does and when to 
 **3. MCP Servers.** A catalog of well known MCP servers with the real connection
 mechanism for each.
 
+**4. Community.** Browse shared configurations or open the Board to publish your own.
+
 A live preview renders the generated files as you answer.
+
+## Export and sharing / Export et partage
+
+The ZIP can include the author, role, organization and company number in Markdown.
+Its `config-studio.json` manifest and copied links contain **all answers**.
+Publishing sends answers to the Board in the URL. It excludes those four identity
+fields unless you check the box to include them. Review project names and free text
+before sharing. They remain visible.
+
+Le Markdown du ZIP peut contenir l’auteur, le rôle, l’organisation et le numéro
+d’entreprise. Le manifeste `config-studio.json` et le lien copié contiennent
+**toutes les réponses**. La publication envoie les réponses au Board dans l’URL.
+Elle exclut ces quatre champs d’identité sauf si vous cochez la case pour les inclure.
+Vérifiez le nom du projet et les textes libres avant de partager. Ils restent visibles.
+
+## CLAUDE.md size / Taille de CLAUDE.md
+
+The generator aims for 200 lines per `CLAUDE.md`, counting LF, CR and CRLF
+as one line break each. It preserves consecutive blank lines in notes and moves
+long multiline entries into an imported `user-content.md` next to `CLAUDE.md`
+so relative links and imports keep their targets. Notes with inline section links
+such as `[Posture](#posture)` stay in `CLAUDE.md`. Secondary rules move to separate files.
+Core guardrails stay inline. If a file still exceeds 200 lines, the Studio shows its
+path and line count and preserves the full text.
+
+Le générateur vise 200 lignes par `CLAUDE.md`. Il compte chaque séparateur LF,
+CR ou CRLF comme un seul saut de ligne. Il conserve les lignes vides consécutives
+des notes et déplace les longues saisies multilignes dans le fichier importé
+`user-content.md`, à côté de `CLAUDE.md`, pour préserver la cible des liens
+et des imports relatifs. Les notes avec des liens de section comme
+`[Posture](#posture)` restent dans `CLAUDE.md`. Les règles secondaires vont dans des fichiers séparés.
+Les garde-fous essentiels restent dans `CLAUDE.md`.
+Si un fichier dépasse encore 200 lignes, le Studio affiche son chemin et son nombre
+de lignes et conserve tout le texte.
+
+When updating, remove the old generated `.claude/rules/user-content.md` at each
+level where the new archive omits it. Claude Code loads it even without an import.
+Keep your personal rules.
+
+Lors d’une mise à jour, supprimez l’ancien fichier généré `.claude/rules/user-content.md`
+à chaque niveau où il est absent de la nouvelle archive. Claude Code le charge même
+sans import. Conservez vos règles personnelles.
 
 ## Quality guarantees
 
 - Sourced content: catalog entries carry a real source URL (official docs or the
   parsed repo), checked live by a weekly drift job.
-- Zero identity leak: the generated output is tested (grep) to contain no personal
-  data. Identity and organization are form fields only.
-- 200 line cap: the generator keeps every generated CLAUDE.md under the adherence
-  threshold by offloading secondary rules to path scoped `rules/*.md`, without ever
-  moving the non negotiable guardrails.
+- Tests check for known hard-coded identity values in the generated files.
 - Schema conformant settings: the generated settings.json is validated against a Zod
   schema derived from the official schemastore schema.
 
@@ -64,7 +103,7 @@ src/
   data/               typed knowledge base (profiles, rules, stacks, sectors,
                       marketplaces, MCP servers, skills, agents, tools, sources)
   generator/          pure functions Answers -> GeneratedFile[]
-                      (buildConfig orchestrator + 200 line cap, CLAUDE.md,
+                      (buildConfig orchestrator + 200 line target, CLAUDE.md,
                       settings.json, hooks, INSTALL.md, INITIALIZE.md, README)
   lib/                client side ZIP, persistence, permalink, import manifest
   components/         React UI (wizard, catalog tabs, live preview)
@@ -89,7 +128,7 @@ npm run preview  # serve the production build
 ## Tests
 
 - Vitest for the generator, the ZIP pipeline and the lib modules (persistence,
-  permalink, manifest), including the identity leak grep and the 200 line cap.
+  permalink, manifest), including checks for hard-coded identity values and oversized files.
 - Playwright for end to end browser flows: live generation, real ZIP download and
   re import, and a smoke pass over every section and tab.
 - A weekly job (`npm run verify:catalogs`) checks catalog sources and counts against

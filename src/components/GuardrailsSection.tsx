@@ -13,7 +13,11 @@ export function GuardrailsSection({ answers: a, setAnswers: setA, lang }: Sectio
     <div className="space-y-6">
       <section>
         <SectionLabel title={pick(c.skillsTitle, lang)} hint={pick(c.skillsHint, lang)} />
-        <div className="grid grid-cols-2 gap-2.5">
+        <div
+          role="group"
+          aria-label={pick(c.skillsTitle, lang)}
+          className="grid grid-cols-2 gap-2.5"
+        >
           <OptionCard
             title={pick(c.skillsOn, lang)}
             subtitle={pick(c.skillsOnSub, lang)}

@@ -24,6 +24,7 @@ export function OptionCard({
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={onClick}
       className="relative flex w-full select-none items-start gap-[15px] rounded-[18px] border p-[16px] text-left transition-all duration-200 hover:-translate-y-[3px] hover:shadow-[0_18px_38px_-22px_rgba(0,0,0,0.85)]"
       style={{

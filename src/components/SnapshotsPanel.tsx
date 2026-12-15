@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   listSnapshots,
   saveSnapshot,
@@ -8,7 +8,7 @@ import {
   MAX_NAME_LENGTH,
   type Snapshot,
 } from "../lib/snapshots";
-import { diffLines } from "../lib/diffLines";
+import { diffLines, normalizeLineEndings } from "../lib/diffLines";
 import { buildConfig } from "../generator/buildConfig";
 import { pick, type Answers, type Language } from "../types";
 import { CHROME } from "../i18n/chrome";
@@ -41,7 +41,8 @@ function compareFiles(a: Answers, b: Answers): FileDiffEntry[] | null {
       if (cb === undefined) {
         return { path, status: "removed", contentA: ca, contentB: "" };
       }
-      return { path, status: ca === cb ? "same" : "modified", contentA: ca, contentB: cb };
+      const same = normalizeLineEndings(ca) === normalizeLineEndings(cb);
+      return { path, status: same ? "same" : "modified", contentA: ca, contentB: cb };
     });
   } catch (err) {
     console.error("[snapshots] compare buildConfig failed", err);
@@ -66,8 +67,23 @@ const STATUS_TONE: Record<Exclude<Status, "same">, "moss" | "amber" | "clay"> = 
   modified: "clay",
 };
 
-function DiffView({ contentA, contentB }: { contentA: string; contentB: string }) {
+function DiffView({
+  contentA,
+  contentB,
+  lang,
+}: {
+  contentA: string;
+  contentB: string;
+  lang: Language;
+}) {
   const lines = useMemo(() => diffLines(contentA, contentB), [contentA, contentB]);
+  if (!Array.isArray(lines)) {
+    return (
+      <p className="text-xs text-ink-300">
+        {pick(CHROME.snapshots.diffSummary, lang).replace("{line}", String(lines.firstDifference))}
+      </p>
+    );
+  }
   return (
     <div className="overflow-x-auto rounded-lg border border-ink-800 bg-ink-950 font-mono text-[11px] leading-relaxed">
       {lines.map((l, idx) => (
@@ -186,24 +202,19 @@ function CompareView({ snapshots, lang }: { snapshots: Snapshot[]; lang: Languag
                         : e.status === "removed"
                           ? CHROME.snapshots.statusRemoved
                           : CHROME.snapshots.statusModified;
-                    const clickable = e.status === "modified";
                     return (
                       <li key={e.path}>
                         <button
                           type="button"
-                          disabled={!clickable}
                           onClick={() => setOpenPath((prev) => (prev === e.path ? null : e.path))}
-                          className={cn(
-                            "flex w-full items-center justify-between gap-2 rounded-lg border border-ink-800 px-3 py-1.5 text-left text-xs transition",
-                            clickable ? "hover:bg-ink-800" : "cursor-default",
-                          )}
+                          className="flex w-full items-center justify-between gap-2 rounded-lg border border-ink-800 px-3 py-1.5 text-left text-xs transition hover:bg-ink-800"
                         >
                           <span className="truncate font-mono text-ink-200">{e.path}</span>
                           <Badge tone={tone}>{pick(statusLabel, lang)}</Badge>
                         </button>
                         {openPath === e.path && (
                           <div className="mt-1.5">
-                            <DiffView contentA={e.contentA} contentB={e.contentB} />
+                            <DiffView contentA={e.contentA} contentB={e.contentB} lang={lang} />
                           </div>
                         )}
                       </li>
@@ -234,6 +245,21 @@ export function SnapshotsPanel({
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [comparing, setComparing] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const trigger = document.activeElement;
+    if (dialog.showModal) dialog.showModal();
+    else dialog.open = true;
+    closeRef.current?.focus();
+    return () => {
+      dialog.close?.();
+      if (trigger instanceof HTMLElement) trigger.focus();
+    };
+  }, []);
 
   function reload(): void {
     setSnapshots(listSnapshots());
@@ -256,7 +282,7 @@ export function SnapshotsPanel({
       reload();
     } catch (err) {
       console.error("[snapshots] save failed", err);
-      setError(pick(CHROME.snapshots.limitReached, lang));
+      setError(pick(CHROME.snapshots.saveError, lang));
     }
   }
 
@@ -264,8 +290,15 @@ export function SnapshotsPanel({
     if (!window.confirm(pick(CHROME.snapshots.deleteConfirm, lang))) {
       return;
     }
-    deleteSnapshot(snap.id);
-    reload();
+    try {
+      deleteSnapshot(snap.id);
+      closeRef.current?.focus();
+      setError(null);
+      reload();
+    } catch (err) {
+      console.error("[snapshots] delete failed", err);
+      setError(pick(CHROME.snapshots.deleteError, lang));
+    }
   }
 
   function handleApply(snap: Snapshot): void {
@@ -275,11 +308,24 @@ export function SnapshotsPanel({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink-950/70 p-4 sm:p-8"
-      role="dialog"
+    <dialog
+      ref={dialogRef}
+      className="fixed inset-0 m-0 flex h-full max-h-full w-full max-w-full items-start justify-center overflow-y-auto bg-ink-950/70 p-4 text-inherit backdrop:bg-transparent sm:p-8"
       aria-modal="true"
       aria-label={pick(CHROME.snapshots.title, lang)}
+      onCancel={onClose}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab") return;
+        const controls = event.currentTarget.querySelectorAll<HTMLElement>(
+          "button:enabled, input:enabled, select:enabled",
+        );
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.target === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      }}
       onClick={onClose}
     >
       <div
@@ -294,6 +340,7 @@ export function SnapshotsPanel({
             <p className="mt-0.5 text-xs text-ink-400">{pick(CHROME.snapshots.intro, lang)}</p>
           </div>
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
             className="rounded-lg border border-ink-700 px-3 py-1.5 text-sm text-ink-300 transition hover:bg-ink-800 hover:text-ink-100"
@@ -311,6 +358,7 @@ export function SnapshotsPanel({
               maxLength={MAX_NAME_LENGTH}
               onChange={(e) => setName(e.target.value)}
               placeholder={pick(CHROME.snapshots.namePlaceholder, lang)}
+              aria-label={pick(CHROME.snapshots.namePlaceholder, lang)}
               className="min-w-[12rem] flex-1 rounded-lg border border-ink-700 bg-ink-950 px-3 py-1.5 text-sm text-ink-100 placeholder:text-ink-500"
             />
             <button
@@ -382,6 +430,6 @@ export function SnapshotsPanel({
           )}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

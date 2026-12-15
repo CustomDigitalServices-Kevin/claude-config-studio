@@ -1,4 +1,4 @@
-import type { Answers, ClaudeSettings } from "../types";
+import { settingsSchema, type Answers, type ClaudeSettings } from "../types";
 import { effectiveProfiles, profileById } from "../data/profiles";
 import { stackById } from "../data/stacks";
 import { buildHooks } from "./hooks";
@@ -96,5 +96,5 @@ export function generateSettings(a: Answers): ClaudeSettings {
 }
 
 export function settingsToJson(settings: ClaudeSettings): string {
-  return JSON.stringify(settings, null, 2) + "\n";
+  return JSON.stringify(settingsSchema.parse(settings), null, 2) + "\n";
 }

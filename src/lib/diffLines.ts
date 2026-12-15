@@ -15,19 +15,39 @@ export interface DiffLine {
   line: string;
 }
 
+export function normalizeLineEndings(text: string): string {
+  return text.replace(/\r\n?/g, "\n");
+}
+
 /**
  * Decoupe un texte en lignes. Une chaine vide ne represente aucune ligne (=> [])
  * plutot qu'une ligne vide fantome (comportement de String.split sur "").
  */
 function toLines(text: string): string[] {
-  return text.length === 0 ? [] : text.split("\n");
+  return text.length === 0 ? [] : normalizeLineEndings(text).split("\n");
 }
 
-export function diffLines(a: string, b: string): DiffLine[] {
-  const aLines = toLines(a);
-  const bLines = toLines(b);
+export function diffLines(a: string, b: string): DiffLine[] | { firstDifference: number } {
+  const left = toLines(a);
+  const right = toLines(b);
+  let start = 0;
+  let endA = left.length;
+  let endB = right.length;
+  while (start < endA && start < endB && left[start] === right[start]) start++;
+  while (endA > start && endB > start && left[endA - 1] === right[endB - 1]) {
+    endA--;
+    endB--;
+  }
+
+  const aLines = left.slice(start, endA);
+  const bLines = right.slice(start, endB);
   const m = aLines.length;
   const n = bLines.length;
+
+  // Only the unmatched middle needs an LCS matrix.
+  if ((m + 1) * (n + 1) > 1_000_000 || m + n > 5000) {
+    return { firstDifference: start + 1 };
+  }
 
   // dp[i][j] = longueur de la LCS de aLines[i..] et bLines[j..].
   const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
@@ -45,7 +65,7 @@ export function diffLines(a: string, b: string): DiffLine[] {
     }
   }
 
-  const result: DiffLine[] = [];
+  const result: DiffLine[] = left.slice(0, start).map((line) => ({ type: "same", line }));
   let i = 0;
   let j = 0;
   while (i < m && j < n) {
@@ -69,5 +89,6 @@ export function diffLines(a: string, b: string): DiffLine[] {
     result.push({ type: "added", line: bLines[j] ?? "" });
     j++;
   }
+  for (const line of left.slice(endA)) result.push({ type: "same", line });
   return result;
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Answers, GeneratedFile, Language } from "../types";
 import { pick } from "../types";
 import { CHROME } from "../i18n/chrome";
+import { countLines } from "../generator/text";
 import { Badge, cn } from "./primitives";
 import { DownloadButton } from "./DownloadButton";
 import { GeneratorError } from "./GeneratorError";
@@ -31,7 +32,7 @@ export function Preview({
 
   const current = files.find((f) => f.path === selected) ?? files[0];
   const claudeMd = files.find((f) => f.path.endsWith("CLAUDE.md"));
-  const mdLines = claudeMd ? claudeMd.content.split("\n").length : 0;
+  const mdLines = claudeMd ? countLines(claudeMd.content) : 0;
 
   return (
     <div className="flex h-full flex-col">

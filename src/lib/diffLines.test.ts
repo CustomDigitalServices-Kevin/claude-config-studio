@@ -18,6 +18,24 @@ function reconstruct(diff: DiffLine[]): { a: string[]; b: string[] } {
   return { a, b };
 }
 
+it("summarizes large diffs before allocating the line matrix", () => {
+  for (const size of [1000, 50000]) {
+    const prefix = "A\r".repeat(size);
+    expect(diffLines(prefix + "B\r".repeat(1000), prefix + "C\r".repeat(1000))).toEqual({
+      firstDifference: size + 1,
+    });
+  }
+  expect(diffLines("short", "A\n".repeat(5000))).toEqual({ firstDifference: 1 });
+});
+
+it("compares CR, CRLF and LF as equivalent line endings", () => {
+  expect(diffLines("a\rb\r\nc", "a\nb\nc")).toEqual([
+    { type: "same", line: "a" },
+    { type: "same", line: "b" },
+    { type: "same", line: "c" },
+  ]);
+});
+
 describe("diffLines — LCS pure", () => {
   it("deux chaines vides : aucun changement", () => {
     expect(diffLines("", "")).toEqual([]);
@@ -64,6 +82,7 @@ describe("diffLines — LCS pure", () => {
 
   it("modification au milieu (une ligne remplacee)", () => {
     const diff = diffLines("a\nb\nc", "a\nB\nc");
+    if (!Array.isArray(diff)) throw new Error("Expected a detailed diff");
     // La ligne du milieu differe : b retire, B ajoute, bornes conservees.
     expect(diff).toContainEqual({ type: "removed", line: "b" });
     expect(diff).toContainEqual({ type: "added", line: "B" });
@@ -95,6 +114,7 @@ describe("diffLines — LCS pure", () => {
     ].join("\n");
 
     const diff = diffLines(md1, md2);
+    if (!Array.isArray(diff)) throw new Error("Expected a detailed diff");
     // Les 5 premieres lignes (titre + regle 1) sont communes.
     expect(diff.slice(0, 5).every((d) => d.type === "same")).toBe(true);
     expect(diff).toContainEqual({ type: "removed", line: "## Regle 2 - Tests" });

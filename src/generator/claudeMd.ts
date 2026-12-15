@@ -13,6 +13,8 @@ import { joinSections, quote } from "./text";
 export type ClaudeMdVariant = "single" | "n1" | "n2" | "n3";
 
 export interface ClaudeMdContext {
+  /** Templates need the original identity even when the displayed fields are references. */
+  ruleAnswers?: Answers;
   variant: ClaudeMdVariant;
   inlineRules: RuleModule[];
   scopedRuleIds: RuleId[];
@@ -256,8 +258,8 @@ function notesSection(a: Answers, ctx: ClaudeMdContext): string {
     const names = ctx.overflowRuleIds.map((id) => `\`rules/${id}.md\``).join(", ");
     lines.push(
       fr
-        ? `- Règles déportées pour garder ce fichier sous 200 lignes : ${names}.`
-        : `- Rules offloaded to keep this file under 200 lines: ${names}.`,
+        ? `- Règles déplacées pour raccourcir ce fichier : ${names}.`
+        : `- Rules moved to shorten this file: ${names}.`,
     );
   }
   lines.push(
@@ -288,7 +290,7 @@ export function generateClaudeMd(a: Answers, ctx: ClaudeMdContext): string {
     stackSection(a),
     showHierarchy ? hierarchySection(a) : "",
     showInitialize ? initializeDirective(a) : "",
-    rulesSection(a, ctx.inlineRules, ctx.skillRuleIds ?? []),
+    rulesSection(ctx.ruleAnswers ?? a, ctx.inlineRules, ctx.skillRuleIds ?? []),
     ctx.toolsSection ?? "",
     notesSection(a, ctx),
   ];
@@ -314,8 +316,8 @@ export function generateRuleFile(ruleId: RuleId, a: Answers): string {
         ? "\n\n> Chargée uniquement quand un fichier matchant `paths` est touché (chargement cible)."
         : "\n\n> Loaded only when a file matching `paths` is touched (targeted load)."
       : fr
-        ? "\n\n> Déportée depuis CLAUDE.md pour garder ce dernier sous 200 lignes."
-        : "\n\n> Offloaded from CLAUDE.md to keep it under 200 lines.";
+        ? "\n\n> Règle déplacée pour raccourcir CLAUDE.md."
+        : "\n\n> Rule moved to shorten CLAUDE.md.";
 
   return `${front.join("\n")}\n\n${body}${note}\n`;
 }

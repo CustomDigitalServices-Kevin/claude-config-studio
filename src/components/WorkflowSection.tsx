@@ -22,7 +22,11 @@ export function WorkflowSection({ answers: a, setAnswers: setA, lang }: SectionP
 
       <section>
         <SectionLabel title={pick(c.behaviorTitle, lang)} hint={pick(c.behaviorHint, lang)} />
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div
+          role="group"
+          aria-label={pick(c.behaviorTitle, lang)}
+          className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+        >
           {BEHAVIOR_OPTIONS.map((b) => (
             <OptionCard
               key={b.value}
@@ -37,7 +41,11 @@ export function WorkflowSection({ answers: a, setAnswers: setA, lang }: SectionP
 
       <section>
         <SectionLabel title={pick(c.advisorTitle, lang)} hint={pick(c.advisorHint, lang)} />
-        <div className="grid grid-cols-2 gap-2.5">
+        <div
+          role="group"
+          aria-label={pick(c.advisorTitle, lang)}
+          className="grid grid-cols-2 gap-2.5"
+        >
           <OptionCard
             title={pick(c.advisorOn, lang)}
             subtitle={pick(c.advisorOnSub, lang)}
@@ -57,7 +65,11 @@ export function WorkflowSection({ answers: a, setAnswers: setA, lang }: SectionP
               title={pick(c.advisorModelTitle, lang)}
               hint={pick(c.advisorModelHint, lang)}
             />
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div
+              role="group"
+              aria-label={pick(c.advisorModelTitle, lang)}
+              className="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+            >
               {ADVISOR_MODEL_LABELS.map((m) => (
                 <OptionCard
                   key={m.value || "inherit"}
@@ -77,7 +89,11 @@ export function WorkflowSection({ answers: a, setAnswers: setA, lang }: SectionP
           title={pick(c.orchestrationTitle, lang)}
           hint={pick(c.orchestrationHint, lang)}
         />
-        <div className="grid grid-cols-2 gap-2.5">
+        <div
+          role="group"
+          aria-label={pick(c.orchestrationTitle, lang)}
+          className="grid grid-cols-2 gap-2.5"
+        >
           <OptionCard
             title={pick(c.orchestrationOn, lang)}
             subtitle={pick(c.orchestrationOnSub, lang)}

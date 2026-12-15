@@ -62,7 +62,11 @@ export function ProfilesSection({ answers: a, setAnswers: setA, lang }: SectionP
             </span>
           )}
         </div>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div
+          role="group"
+          aria-label={pick(CHROME.profiles.profilesTitle, lang)}
+          className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+        >
           {PROFILES.map((p) => (
             <OptionCard
               key={p.id}
@@ -82,7 +86,11 @@ export function ProfilesSection({ answers: a, setAnswers: setA, lang }: SectionP
           title={pick(CHROME.profiles.depthTitle, lang)}
           hint={pick(CHROME.profiles.depthHint, lang)}
         />
-        <div className="grid grid-cols-1 gap-2.5">
+        <div
+          role="group"
+          aria-label={pick(CHROME.profiles.depthTitle, lang)}
+          className="grid grid-cols-1 gap-2.5"
+        >
           {DEPTH_OPTIONS.map((d) => (
             <OptionCard
               key={d.id}
@@ -127,7 +135,11 @@ export function ProfilesSection({ answers: a, setAnswers: setA, lang }: SectionP
               </span>
             )}
           </div>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div
+            role="group"
+            aria-label={pick(CHROME.profiles.sectorsTitle, lang)}
+            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+          >
             {SECTORS.map((s) => (
               <OptionCard
                 key={s.id}

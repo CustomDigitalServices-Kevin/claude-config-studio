@@ -44,8 +44,8 @@ export const HOOK_DESCRIPTORS: readonly HookDescriptor[] = [
       en: "Reminds the checklist (tests, docs) before finishing.",
     },
     caveat: {
-      fr: "Simple echo, même remarque cmd Windows.",
-      en: "Plain echo, same Windows cmd note.",
+      fr: "Le hook renvoie un message JSON (systemMessage) à l’utilisateur, sans bloquer la fin de la réponse.",
+      en: "The hook returns a JSON message (systemMessage) to the user without blocking completion.",
     },
     detail: {
       fr: "Hook Stop : quand Claude termine sa réponse, rappelle la checklist de fin (tests passés, doc à jour, rien d'incomplet). Limite les livraisons bâclées.",
@@ -131,8 +131,8 @@ export const HOOK_DESCRIPTORS: readonly HookDescriptor[] = [
       en: "No shell required (model evaluation): unlike the bash block, it works on Windows. Adds latency (one model call per Bash command), 30s default timeout.",
     },
     detail: {
-      fr: "Hook PreToolUse (matcher Bash) de type prompt : la commande est envoyée à un modèle rapide qui renvoie une décision JSON. Si la commande est jugée destructive (rm -rf, DROP de base, git push --force, mkfs, dd...), elle est refusée (decision deny) avec le motif affiché. Fonctionne sans shell, donc y compris sur Windows.",
-      en: "PreToolUse hook (Bash matcher) of type prompt: the command is sent to a fast model that returns a JSON decision. If the command is deemed destructive (rm -rf, database DROP, git push --force, mkfs, dd...), it is denied (decision deny) with the reason shown. Works without a shell, including on Windows.",
+      fr: "Le hook PreToolUse envoie la commande Bash à un modèle. Si le modèle répond en JSON avec ok à false, Claude Code refuse la commande et affiche le motif fourni dans reason. Aucun shell supplémentaire n’est requis.",
+      en: "The PreToolUse hook sends the Bash command to a model. If the model returns JSON with ok set to false, Claude Code denies the command and displays the reason. No additional shell is required.",
     },
   },
 ];
@@ -150,16 +150,11 @@ function blockDangerousCommand(fr: boolean): string {
   return `bash -c 'IN=$(cat); for P in ${loop}; do if printf "%s" "$IN" | grep -qF "$P"; then echo "${msg} ($P)" >&2; exit 2; fi; done; exit 0'`;
 }
 
-/**
- * Hook prompt (type "prompt", sans shell) : envoie la commande Bash a un modele rapide qui
- * renvoie une decision JSON. Contrat officiel (code.claude.com/docs/en/hooks#prompt-based-hooks,
- * verifie 2026-07-09) : la reponse doit contenir un champ "decision" valant "allow" ou "deny" ;
- * "deny" bloque l'appel outil. $ARGUMENTS est remplace par le JSON d'entree du hook.
- */
+/** https://code.claude.com/docs/en/hooks#response-schema */
 function destructiveGuardPrompt(fr: boolean): string {
   return fr
-    ? 'Tu es un garde-fou de sécurité pour un agent de code. Analyse la commande Bash ci-dessous et détermine si elle est destructive ou dangereuse (rm -rf, suppression massive, mkfs, dd sur un disque, DROP/TRUNCATE de base de données, git push --force, chmod 777 récursif, fork bomb, curl|bash). Réponds UNIQUEMENT par un objet JSON : {"decision": "deny"} si la commande est destructive, sinon {"decision": "allow"}. Commande :\n\n$ARGUMENTS'
-    : 'You are a safety guardrail for a coding agent. Analyze the Bash command below and decide whether it is destructive or dangerous (rm -rf, mass deletion, mkfs, dd to a disk, database DROP/TRUNCATE, git push --force, recursive chmod 777, fork bomb, curl|bash). Reply ONLY with a JSON object: {"decision": "deny"} if the command is destructive, otherwise {"decision": "allow"}. Command:\n\n$ARGUMENTS';
+    ? 'Tu es un garde-fou de sécurité pour un agent de code. Analyse la commande Bash ci-dessous et détermine si elle est destructive ou dangereuse (rm -rf, suppression massive, mkfs, dd sur un disque, DROP/TRUNCATE de base de données, git push --force, chmod 777 récursif, fork bomb, curl|bash). Réponds uniquement en JSON. En cas de danger, renvoie {"ok": false, "reason": "motif précis du refus"}, sinon {"ok": true, "reason": ""}.\n\n$ARGUMENTS'
+    : 'You are a safety guardrail for a coding agent. Analyze the Bash command below and decide whether it is destructive or dangerous (rm -rf, mass deletion, mkfs, dd to a disk, database DROP/TRUNCATE, git push --force, recursive chmod 777, fork bomb, curl|bash). Reply only with JSON. If dangerous, return {"ok": false, "reason": "specific reason for denial"}, otherwise {"ok": true, "reason": ""}.\n\n$ARGUMENTS';
 }
 
 /** Construit l'objet hooks pour settings.json, ou undefined si aucun hook choisi. */
@@ -179,9 +174,10 @@ export function buildHooks(a: Answers): Record<string, HookEntry[]> | undefined 
 
   if (a.hooks.includes("stop-checklist")) {
     const msg = fr
-      ? "=== Avant de terminer : tests passés ? doc à jour ? rien d incomplet laissé ? ==="
+      ? "Avant de terminer, les tests sont-ils passés ? La documentation est-elle à jour ? Tout est-il terminé ?"
       : "=== Before finishing: tests pass? docs updated? nothing left incomplete? ===";
-    out["Stop"] = [{ hooks: [{ type: "command", command: `echo "${msg}"` }] }];
+    const payload = JSON.stringify({ systemMessage: msg });
+    out["Stop"] = [{ hooks: [{ type: "command", command: `echo '${payload}'` }] }];
   }
 
   // PreToolUse (matcher Bash) accumule le blocage declaratif (command) et la garde par modele (prompt).

@@ -2,7 +2,8 @@ import { useMemo, useState, type ComponentType, type Dispatch, type SetStateActi
 import type { Answers, GeneratedFile, Language, Localized } from "../types";
 import { pick } from "../types";
 import { CHROME } from "../i18n/chrome";
-import { buildConfig } from "../generator/buildConfig";
+import { buildConfig, MAX_CLAUDE_MD_LINES } from "../generator/buildConfig";
+import { countLines } from "../generator/text";
 import { DownloadButton } from "./DownloadButton";
 import { GeneratorError } from "./GeneratorError";
 import { OptionCard } from "./OptionCard";
@@ -83,6 +84,10 @@ export function GeneratorTab({
   );
   const active = SECTIONS[activeIndex] ?? SECTIONS[0];
   const ActiveComponent = active.Component;
+  const oversized = files
+    .filter((file) => file.path.endsWith("/CLAUDE.md"))
+    .map((file) => ({ path: file.path, lines: countLines(file.content) }))
+    .filter((file) => file.lines > MAX_CLAUDE_MD_LINES);
   const navItems: NavItem[] = SECTIONS.map((s) => ({ id: s.id, label: pick(s.label, lang) }));
 
   return (
@@ -101,6 +106,13 @@ export function GeneratorTab({
 
       {/* Section active */}
       <div className="min-h-0 overflow-y-auto px-5 py-6">
+        {oversized.map(({ path, lines }) => (
+          <p key={path} role="alert" className="mb-4 text-sm text-amber-flag">
+            {path} ({lines} {pick(CHROME.preview.lines, lang)}){" "}
+            {pick(CHROME.preview.overLimit, lang)} {MAX_CLAUDE_MD_LINES}{" "}
+            {pick(CHROME.preview.lines, lang)}.
+          </p>
+        ))}
         {/* Barre compacte de telechargement, visible seulement sous lg (la colonne preview
             desktop est masquee en dessous de 1024px, donc le bouton du preview y est inaccessible). */}
         <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-ink-700 bg-ink-900 px-4 py-3 lg:hidden">
@@ -123,7 +135,11 @@ export function GeneratorTab({
             <p className="mb-3 mt-1 text-xs leading-relaxed text-ink-400">
               {pick(CHROME.presets.subtitle, lang)}
             </p>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+            <div
+              role="group"
+              aria-label={pick(CHROME.presets.title, lang)}
+              className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3"
+            >
               {PRESETS.map((preset) => (
                 <OptionCard
                   key={preset.id}
