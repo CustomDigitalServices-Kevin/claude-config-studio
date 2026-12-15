@@ -67,6 +67,19 @@ const HOSTILE_NAMES = [
 
 const SAFE_PATH = /^[A-Za-z0-9._/-]+$/;
 
+it("prefixes normalized Windows device names with and without extensions", () => {
+  const devices = ["CON", "PRN", "AUX", "NUL", "CÔN"];
+  for (let i = 1; i <= 9; i++) devices.push(`Com${i}`, `LPT${i}`);
+  for (const device of devices) {
+    for (const extension of ["", ".txt"]) {
+      const projectName = device + extension;
+      const files = buildConfig(makeAnswers({ projectName, depth: "n0n1n2", sectors: ["web"] }));
+      const slug = projectName.toLowerCase().replace("ô", "o").replace(".", "-");
+      expect(files.some((f) => f.path.endsWith(`/project-${slug}/.claude/CLAUDE.md`))).toBe(true);
+    }
+  }
+});
+
 describe("buildConfig — chemins d'archive surs (projectName adversarial)", () => {
   for (const name of HOSTILE_NAMES) {
     it(`projectName ${JSON.stringify(name)} : aucun chemin dangereux`, () => {
