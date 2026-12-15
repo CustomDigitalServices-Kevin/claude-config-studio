@@ -45,7 +45,11 @@ export function SettingsSection({ answers: a, setAnswers: setA, lang }: SectionP
 
       <section>
         <SectionLabel title={pick(c.modelTitle, lang)} hint={pick(c.modelHint, lang)} />
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div
+          role="group"
+          aria-label={pick(c.modelTitle, lang)}
+          className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+        >
           {models.map((m) => (
             <OptionCard
               key={m.value || "default"}
@@ -61,7 +65,11 @@ export function SettingsSection({ answers: a, setAnswers: setA, lang }: SectionP
 
       <section>
         <SectionLabel title={pick(c.permTitle, lang)} hint={pick(c.permHint, lang)} />
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div
+          role="group"
+          aria-label={pick(c.permTitle, lang)}
+          className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+        >
           {perms.map((p) => (
             <OptionCard
               key={p.value || "none"}
@@ -77,7 +85,11 @@ export function SettingsSection({ answers: a, setAnswers: setA, lang }: SectionP
 
       <section>
         <SectionLabel title={pick(c.styleTitle, lang)} hint={pick(c.styleHint, lang)} />
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div
+          role="group"
+          aria-label={pick(c.styleTitle, lang)}
+          className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+        >
           {styles.map((s) => (
             <OptionCard
               key={s.value || "default"}
@@ -93,7 +105,11 @@ export function SettingsSection({ answers: a, setAnswers: setA, lang }: SectionP
 
       <section>
         <SectionLabel title={pick(c.memoryTitle, lang)} hint={pick(c.memoryHint, lang)} />
-        <div className="grid grid-cols-2 gap-2.5">
+        <div
+          role="group"
+          aria-label={pick(c.memoryTitle, lang)}
+          className="grid grid-cols-2 gap-2.5"
+        >
           {memory.map((m) => (
             <OptionCard
               key={String(m.value)}
