@@ -15,20 +15,21 @@ interface StoredAnswers {
   answers: Answers;
 }
 
-/** Ecrit les reponses dans le Storage. Echec silencieux (quota, mode prive) logue en console. */
-export function saveAnswers(answers: Answers, storage: Storage = localStorage): void {
+export function saveAnswers(answers: Answers, storage?: Storage): boolean {
   try {
     const payload: StoredAnswers = { version: STORAGE_VERSION, answers };
-    storage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    (storage ?? window.localStorage).setItem(STORAGE_KEY, JSON.stringify(payload));
+    return true;
   } catch (err) {
     console.error("[persist] saveAnswers failed", err);
+    return false;
   }
 }
 
 /** Relit les reponses. Retourne null si absent, corrompu, version inconnue, ou schema invalide. */
-export function loadAnswers(storage: Storage = localStorage): Answers | null {
+export function loadAnswers(storage?: Storage): Answers | null {
   try {
-    const raw = storage.getItem(STORAGE_KEY);
+    const raw = (storage ?? window.localStorage).getItem(STORAGE_KEY);
     if (raw === null) {
       return null;
     }
@@ -49,9 +50,9 @@ export function loadAnswers(storage: Storage = localStorage): Answers | null {
 }
 
 /** Efface les reponses persistees. Echec silencieux logue en console. */
-export function clearAnswers(storage: Storage = localStorage): void {
+export function clearAnswers(storage?: Storage): void {
   try {
-    storage.removeItem(STORAGE_KEY);
+    (storage ?? window.localStorage).removeItem(STORAGE_KEY);
   } catch (err) {
     console.error("[persist] clearAnswers failed", err);
   }
