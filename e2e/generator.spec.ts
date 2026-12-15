@@ -1,5 +1,43 @@
 import { test, expect } from "@playwright/test";
 
+test("deleting the last snapshot returns keyboard focus to Close", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Snapshots" }).click();
+  const dialog = page.getByRole("dialog");
+  const name = dialog.getByRole("textbox");
+  await name.fill("Version 1");
+  await dialog.getByRole("button", { name: "Sauvegarder l'état courant" }).click();
+  const remove = dialog.getByRole("button", { name: "Supprimer" });
+  await remove.focus();
+  page.once("dialog", (confirmation) => confirmation.accept());
+  await page.keyboard.press("Enter");
+  await expect(remove).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Fermer" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(name).toBeFocused();
+});
+
+test("snapshots trap keyboard focus and restore it on Escape and close", async ({ page }) => {
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Snapshots" });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  const close = dialog.getByRole("button", { name: "Fermer" });
+  const save = dialog.getByRole("button", { name: "Sauvegarder l'état courant" });
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(save).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("Enter");
+  await close.click();
+  await expect(trigger).toBeFocused();
+});
+
 /**
  * E2E navigateur : couvre le click-through que les tests pipeline (Vitest) ne voient pas :
  * etat React -> buildConfig -> preview live -> download DOM. Complementaire de `src/e2e.test.ts`
