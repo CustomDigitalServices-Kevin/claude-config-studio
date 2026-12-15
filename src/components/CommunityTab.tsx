@@ -92,6 +92,7 @@ export function CommunityTab({
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [openError, setOpenError] = useState(false);
+  const [includeIdentity, setIncludeIdentity] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,7 +122,11 @@ export function CommunityTab({
   }
 
   async function onPublish() {
-    const payload = await encodeAnswers(answers);
+    const payload = await encodeAnswers(
+      includeIdentity
+        ? answers
+        : { ...answers, author: "", authorRole: "", org: "", companyId: "" },
+    );
     window.open(`${BOARD_BASE}/${lang}/configs/new?c=${payload}`, "_blank", "noopener");
   }
 
@@ -142,9 +147,18 @@ export function CommunityTab({
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-5 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm leading-relaxed text-ink-300">
-          {pick(CHROME.community.intro, lang)}
-        </p>
+        <div className="max-w-2xl space-y-2 text-sm leading-relaxed text-ink-300">
+          <p>{pick(CHROME.community.intro, lang)}</p>
+          <p>{pick(CHROME.community.publishNotice, lang)}</p>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={includeIdentity}
+              onChange={(event) => setIncludeIdentity(event.target.checked)}
+            />
+            {pick(CHROME.community.includeIdentity, lang)}
+          </label>
+        </div>
         <PublishButton
           onClick={() => void onPublish()}
           label={pick(CHROME.community.publish, lang)}
